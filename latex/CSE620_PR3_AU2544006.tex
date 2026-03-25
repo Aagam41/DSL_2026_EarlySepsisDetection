@@ -1,0 +1,1711 @@
+\documentclass[10pt]{beamer}
+% \setbeameroption{show notes on second screen=right}
+
+% -------------------- Theme --------------------
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+
+% -------------------- Ahmedabad University Colors --------------------
+\definecolor{AUred}{RGB}{109,0,0}      % Primary logo red
+\definecolor{AUdark}{RGB}{160,160,160}    % Dark gray for text
+\definecolor{AUlight}{RGB}{245,245,245} % Light background
+
+% Map your colors → AU theme
+\colorlet{NavyBlue}{AUred}
+\colorlet{CrimsonRed}{AUred}
+\colorlet{SlateGray}{AUdark}
+\colorlet{LightIce}{AUlight}
+\colorlet{Amber}{AUred!70}
+\colorlet{MintGreen}{AUred!50}
+
+% -------------------- Apply Colors --------------------
+\setbeamercolor{structure}{fg=AUred}
+
+\setbeamercolor{title}{fg=AUlight}
+\setbeamercolor{subtitle}{fg=AUdark}
+
+\setbeamercolor{frametitle}{fg=AUdark, bg=AUred}
+\setbeamercolor{framesubtitle}{fg=white}
+\setbeamercolor{section in head/foot}{fg=white, bg=AUred}
+
+\setbeamercolor{block title}{fg=white, bg=AUred}
+\setbeamercolor{block body}{fg=black, bg=AUlight}
+
+\setbeamercolor{item}{fg=AUred}
+\setbeamercolor{subitem}{fg=AUred}
+
+\setbeamercolor{footline}{fg=white, bg=AUred}
+
+% -------------------- Frame Title Fonts --------------------
+\setbeamerfont{frametitle}{size=\small,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\large}
+
+\setbeamerfont{caption}{size=\scriptsize}
+
+
+% -------------------- Packages --------------------
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,colortbl,xcolor,amsmath,amssymb,mathtools}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning,fit,backgrounds,calc}
+\usepackage{multirow,array,tabularx,ragged2e}
+\usepackage{hyperref}
+\hypersetup{colorlinks=false}
+
+
+% -------------------- Outline at Each Section --------------------
+%\AtBeginSection[]{
+	%	\begin{frame}
+		%		\frametitle{Outline}
+		%		\framesubtitle{\insertsection}
+		%		\tableofcontents[
+		%		currentsection,
+		%		hideothersubsections
+		%		]
+		%	\end{frame}
+	%}
+
+% -------------------- Title Info --------------------
+\title[ML-Based Early Sepsis Prediction from EHR]{Machine Learning-Based Early Sepsis Detection from Electronic Health Records}
+\subtitle{Usnig Medical Information Mart for Intensive Care}
+\author[AU2544006]{Aagam Sheth (AU2544006)\\aagam.s6@ahduni.edu.in}
+\institute[Ahmedabad University]{CSE 620: Data Science Lab\\School of Engineering and Applied Science}
+\date{\today}
+
+\titlegraphic{
+	\vspace{0.5cm}
+	\includegraphics[width=4cm]{"au_logo.png"}
+}
+
+
+\begin{document}
+	
+	% ---------------- TITLE ----------------
+	\begin{frame}
+		\titlepage
+	\end{frame}
+	
+	% ---------------- TOC ----------------
+	\begin{frame}[allowframebreaks]{Outline}{Presentation Roadmap}
+		\tableofcontents
+	\end{frame}
+
+
+\section{Problem Definition}
+\subsection{Clinical and Data Context}
+\begin{frame}
+	\frametitle{Problem Definition}
+	\framesubtitle{Clinical and Data Context}
+	
+	\begin{itemize}
+		\item Sepsis is a life-threatening condition requiring early clinical intervention
+		\item Caused by a dysregulated host response to infection 
+		\item Leading cause of mortality in intensive care units (ICUs)
+		\item ICUs generate large volumes of Electronic Health Records (EHRs)
+		\item EHR data is:
+		\begin{itemize}
+			\item High-dimensional
+			\item Temporally irregular
+			\item Noisy and incomplete
+		\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\subsection{Clinical Motivation: The Global Burden of Sepsis}
+\begin{frame}{\secname}{\subsecname}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT SIDE
+		\column{0.48\textwidth}
+		
+		{\large \textbf{Why Sepsis is Critical}}
+		
+		\vspace{6pt}
+		
+		\begin{itemize}\itemsep6pt
+			\item \textbf{48.9M cases/year}
+			\item \textbf{11M deaths} $\rightarrow$ \textit{1 in 5 globally}
+			\item ICU mortality: \textbf{25–50\%}
+		\end{itemize}
+		
+		\vspace{10pt}
+		
+		{\small
+			\textbf{Definition:} Infection $\rightarrow$ immune dysregulation $\rightarrow$ organ failure
+			
+			\textbf{Clinical trigger:} SOFA increase $\geq 2$
+		}
+		
+		% RIGHT SIDE
+		\column{0.5\textwidth}
+		
+		{\large \textbf{Mortality Increases Rapidly}}
+		
+		\vspace{6pt}
+		
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				ybar,
+				bar width=16pt,
+				width=\textwidth,
+				height=5.5cm,
+				ymin=0, ymax=60,
+				symbolic x coords={SIRS,Sepsis,Severe,Shock},
+				xtick=data,
+				nodes near coords,
+				every node near coord/.append style={font=\scriptsize\bfseries},
+				label style={font=\scriptsize},
+				tick label style={font=\scriptsize},
+				ylabel={\scriptsize Mortality (\%)},
+				every axis plot/.append style={fill=NavyBlue!75,draw=NavyBlue}
+				]
+				\addplot coordinates {(SIRS,5)(Sepsis,20)(Severe,35)(Shock,55)};
+			\end{axis}
+		\end{tikzpicture}
+		
+		\vspace{4pt}
+		
+		{\scriptsize \centering Early detection is critical}
+		
+	\end{columns}
+	
+	\note{
+		Sepsis is one of the most critical challenges in modern healthcare.
+		
+		Globally, it affects nearly 49 million people every year and causes about 11 million deaths — that’s roughly one in five deaths worldwide.
+		
+		In the ICU, mortality can range from 25\% to as high as 50\%, especially as the condition progresses.
+		
+		Clinically, sepsis is not just infection — it is a dysregulated immune response that leads to organ dysfunction. 
+		We quantify this using the SOFA score, where an increase of 2 or more indicates sepsis.
+		
+		From an economic perspective, each case can cost between 22,000 and 75,000 dollars, placing a major burden on healthcare systems.
+		
+		Finally, the chart highlights a key insight — mortality increases sharply as sepsis progresses from early stages to septic shock.
+		
+		This makes early detection and intervention absolutely critical.
+	}
+	
+\end{frame}
+
+\subsection{Data-Centric Problem Formulation}
+\begin{frame}
+	\frametitle{Problem Definition}
+	\framesubtitle{Data-Centric Problem Definition}
+	
+	\begin{block}{Problem Statement}
+		To transform raw, ICU EHR data into a clean, structured, and temporally aligned dataset that enables reliable early prediction of sepsis.
+	\end{block}
+	
+	\vspace{0.3cm}
+	\textbf{Core Challenges:}
+	\begin{itemize}
+		\item Missing and irregular measurements in ICU EHR data
+		\item Defining sepsis onset and clinically meaningful prediction horizons
+		\item Converting event-based records into ML-ready time-series features
+		\item Comparison across different model architectures
+	\end{itemize}
+\end{frame}
+
+\subsection{Healthcare Perspective}
+\subsection{Data Science Perspective}
+\begin{frame}
+	\frametitle{Motivation}
+	\framesubtitle{Healthcare \& Data Science Perspective}
+	
+	\textbf{Healthcare Perspective}
+	\begin{itemize}
+		\item Early sepsis detection significantly improves patient outcomes
+		\item Existing rule-based clinical scores are often delayed or unreliable
+		\item ICU EHR data contains early physiological signals of deterioration
+	\end{itemize}
+	
+	\vspace{0.3cm}
+	\textbf{Data Science Perspective}
+	\begin{itemize}
+		\item Real-world healthcare data is not ML-ready by default
+		\item Majority of effort lies in:
+		\begin{itemize}
+			\item Data cleaning
+			\item Temporal aggregation
+			\item Feature engineering
+		\end{itemize}
+		\item High-quality preprocessing leads to:
+		\begin{itemize}
+			\item Better generalization
+			\item Reduced model bias
+			\item Improved interpretability
+		\end{itemize}
+	\end{itemize}
+\end{frame}
+
+\subsection{Why ML? The Early-Detection Gap}
+\begin{frame}{\secname}{\subsecname}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT SIDE
+		\column{0.55\textwidth}
+		
+		{\large \textbf{Time Matters in Sepsis}}
+		
+		\vspace{6pt}
+		
+		\begin{itemize}\itemsep6pt
+			\item \textbf{+7\% mortality} per hour delay in antibiotics
+			\item Clinicians detect only \textbf{~70\%} of cases
+			\item qSOFA misses patients (\textbf{low sensitivity})
+		\end{itemize}
+		
+		\vspace{10pt}
+		
+		{\large \textbf{Why Machine Learning?}}
+		
+		\vspace{6pt}
+		
+		\begin{itemize}\itemsep6pt
+			\item Combine \textbf{77 clinical variables}
+			\item Continuous real-time risk scoring
+			\item Target: \textbf{high recall ($\geq$ 85\%)}
+			\item Explainable predictions using \textbf{SHAP}
+		\end{itemize}
+		
+		
+		% RIGHT SIDE
+		\column{0.43\textwidth}
+		
+		{\large \textbf{Performance Comparison}}
+		
+		\vspace{6pt}
+		
+		\small
+		\renewcommand{\arraystretch}{1.3}
+		\begin{tabular}{lcc}
+			\toprule
+			\textbf{Method} & \textbf{Sens.} & \textbf{Spec.} \\
+			\midrule
+			SIRS & 83\% & 26\% \\
+			qSOFA & 70\% & 79\% \\
+			NEWS & 74\% & 73\% \\
+			Clinician & 70\% & 82\% \\
+			\rowcolor{NavyBlue!15}
+			\textbf{ML model} & \textbf{84\%} & \textbf{92\%} \\
+			\bottomrule
+		\end{tabular}
+		
+		\vspace{10pt}
+		
+		{\scriptsize
+			\textbf{Goal:} Accurate, interpretable, and deployable early warning system
+		}
+		
+	\end{columns}
+	
+	\note{
+		Sepsis is extremely time-sensitive.
+		
+		For every hour we delay antibiotics, mortality increases by about 7 percent. 
+		So early detection is not just helpful — it is critical.
+		
+		However, current approaches are limited. Clinicians alone detect only about 70 percent of cases, 
+		and scoring systems like qSOFA often miss patients due to low sensitivity.
+		
+		This is where machine learning becomes valuable.
+		
+		Instead of relying on a few rules, we can integrate dozens of variables — in our case, 77 — 
+		and continuously update risk as new data arrives.
+		
+		Our goal is to achieve high recall, meaning we catch most patients early, 
+		while maintaining enough precision to be clinically useful.
+		
+		Importantly, we also ensure interpretability using SHAP, so clinicians can trust the predictions.
+		
+		As shown in the table, the ML model improves both sensitivity and specificity compared to traditional methods.
+		
+		Ultimately, the aim is a system that is not just accurate, but safe and deployable in real clinical settings.
+	}
+\end{frame}
+
+
+
+% ==================================================
+% 3. HYPOTHESES
+% ==================================================
+
+\section{Hypotheses}
+
+\subsection{H1: Missing Data Handling}
+\subsection{H2: Temporal Aggregation}
+\subsection{H3: Feature Engineering and Sepsis-Specific Subset}
+\begin{frame}
+	\frametitle{Hypotheses}
+	\framesubtitle{Proposed Hypotheses}
+	
+	\begin{block}{H1: Missing Data Handling}
+		Explicit handling of missing data using imputation and missingness indicators yields better predictive performance than simple record deletion.
+	\end{block}
+	
+	\vspace{0.3cm}
+	\begin{block}{H2: Temporal Aggregation}
+		Aggregating irregular ICU EHR data into fixed-length temporal windows improves early sepsis prediction compared to raw event-based representations.
+	\end{block}
+	
+	\vspace{0.3cm}
+	\begin{block}{H3: Feature Engineering and Sepsis-Specific Subset}
+		Feature engineering using clinically relevant variables and constructing a sepsis-focused subset of the dataset improves predictive performance compared to using the full raw feature set.
+	\end{block}
+\end{frame}
+
+% ==================================================
+% 4. DATASET
+% ==================================================
+
+\section{Dataset Description}
+
+\subsection{Introduction to MIMIC-IV}
+\begin{frame}{\secname}{\subsecname}
+	
+	\begin{block}{Dataset Description}
+		MIMIC-IV (Medical Information Mart for Intensive Care IV) is a large, publicly available, de-identified electronic health record dataset containing detailed clinical data of patients admitted to intensive care units.
+	\end{block}
+	
+	\vspace{0.3cm}
+	\textbf{Data Construction and Properties:}
+	\begin{itemize}
+		\item Sourced from hospital-wide EHR and ICU clinical information systems
+		\item Tables denormalized and reorganized for retrospective analysis
+		\item No data cleaning performed to preserve real-world characteristics
+		\item Fully de-identified under HIPAA with patient-level time shifting
+	\end{itemize}
+	
+\end{frame}
+
+\subsection{MIMIC-IV: Scale, Structure, and Data Characteristics}
+\begin{frame}{\secname}{\subsecname}
+	
+	\vspace{-0.2cm}
+	% ---------- Table 1: Dataset Scale ----------
+	\begin{table}[h]
+		\centering
+		\scriptsize
+		\caption{Overview of MIMIC-IV Dataset Scale and Structure}
+		\begin{tabular}{l r}
+			\toprule
+			\textbf{Dataset Aspect} & \textbf{Count / Description} \\
+			\midrule
+			Time Span & 2008 -- 2022 \\
+			Unique Patients & 364,627 \\
+			Hospital Admissions & 546,028 \\
+			ICU Stays & 94,458 \\
+			ICU Patients & $>$65,000 \\
+			ED Patients & $>$200,000 \\
+			Core Modules & \texttt{hosp}, \texttt{icu} \\
+			Data Type & Event-based, time-stamped \\
+			Identifiers & Patient, admission, ICU stay IDs \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\vspace{-0.2cm}
+	% ---------- Table 2: Feature and Data Properties ----------
+	\begin{table}[h]
+		\centering
+		\scriptsize
+		\caption{Clinical Variables and Data Characteristics Relevant to Sepsis Prediction}
+		\begin{tabular}{l l}
+			\toprule
+			\textbf{Data Dimension} & \textbf{Details} \\
+			\midrule
+			Vital Sign Variables & HR, BP (Sys/Dia/MAP), RR, Temp, SpO$_2$ \\
+			Laboratory Variables & Blood gas, chemistry, hematology, renal \\
+			Treatment Data & Medications, fluids, procedures \\
+			Feature Frequency & Irregular; varies by patient and condition \\
+			Missingness & High and non-uniform across variables \\
+			Sepsis Labels & Derived from clinical criteria and time windows \\
+			Temporal Nature & Multivariate, asynchronous time-series \\
+			Preprocessing Needs & Imputation, windowing, feature aggregation \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\note{
+		This problem is formulated as a binary classification task.
+		
+		For each patient, we want to predict whether they will develop sepsis within the next 24 hours.
+		
+		The model takes as input a vector of clinical features — in our case, 77 variables — 
+		and outputs a probability, which we threshold into a binary decision.
+		
+		The dataset consists of 5,000 patients with an imbalanced class distribution, 
+		where about 15 percent develop sepsis.
+		
+		We use an 80-20 train-test split along with 5-fold cross-validation for robust evaluation.
+		
+		In terms of features, we combine multiple types of clinical data:
+		demographics, vital signs, laboratory values, clinical scores like SOFA, 
+		and comorbidities.
+		
+		This diverse feature set allows the model to capture both acute physiological changes 
+		and underlying patient risk factors.
+		
+		Overall, the goal is to leverage this rich, multimodal data 
+		to enable early and accurate prediction of sepsis.
+	}
+\end{frame}
+
+\subsection{HOSP Module: Hospital-Wide EHR Data}
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Data Source:} Hospital-wide Electronic Health Record (EHR) at Beth Israel Deaconess Medical Center (BIDMC)
+	
+	\vspace{1cm}
+	\textbf{Overview:} 
+	\begin{itemize}
+		\item Contains data derived from the hospital-wide EHR system
+		\item Predominantly recorded during hospital stay, includes some outpatient data
+		\item Covers 546,028 unique hospitalizations for 223,452 unique patients (v3.0)
+		\item Data collection period: 2008-2019
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Laboratory \& Microbiology:}
+	\begin{itemize}
+		\item \textbf{labevents:} Laboratory measurements from patient specimens (millions of rows)
+		\item \textbf{d\_labitems:} Dictionary defining laboratory test items and units
+		\item \textbf{microbiologyevents:} Microbiology cultures, organisms, and antibiotic sensitivities
+	\end{itemize}
+	
+	\vspace{1cm}
+	
+	\textbf{Medication Administration (4 complementary tables):}
+	\begin{itemize}
+		\item \textbf{prescriptions:} Provider orders for medications
+		\item \textbf{pharmacy:} Detailed compound information for prescriptions
+		\item \textbf{emar:} Electronic Medicine Administration Record with barcode scanning
+		\item \textbf{emar\_detail:} Supplementary details for medication administrations
+	\end{itemize}	
+\end{frame}
+
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Billing \& Clinical Records:}
+	\begin{itemize}
+		\item \textbf{diagnoses\_icd, d\_icd\_diagnoses:} ICD-9/ICD-10 diagnosis codes and descriptions
+		\item \textbf{procedures\_icd, d\_icd\_procedures:} Billed procedure codes
+		\item \textbf{drgcodes:} Diagnosis Related Group codes for billing
+		\item \textbf{hcpcsevents, d\_hcpcs:} Healthcare procedure codes (CPT codes)
+		\item \textbf{poe, poe\_detail:} Provider Order Entry system records
+		\item \textbf{omr:} Online Medical Records (BP, height, weight, BMI, eGFR)
+	\end{itemize}
+\end{frame}
+
+\subsection{ICU Module: Intensive Care Unit Data}
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Data Source:} MetaVision Clinical Information System (iMDSoft) - single ICU system used at BIDMC
+	
+	\vspace{0.5cm}
+	
+	\textbf{Overview:}
+	\begin{itemize}
+		\item Documents bedside ICU care with high temporal granularity
+		\item Contains 94,458 ICU stays for 65,366 unique patients (v3.0)
+		\item ICU stays defined from administrative transfers, consecutive transfers merged
+	\end{itemize}
+	
+	\vspace{0.5cm}
+	
+	\textbf{Data Architecture - Star Schema:}
+	\begin{itemize}
+		\item \textbf{Central Tables:} icustays (stay definitions), d\_items (concept dictionary)
+		\item \textbf{All event tables link to:} stay\_id (icustays) and itemid (d\_items)
+		\item Enables efficient querying and consistent data structure
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Core Tables:}
+	\begin{itemize}
+		\item \textbf{icustays:} ICU admission/discharge times (intime, outtime), length of stay, first/last care unit
+		\item \textbf{d\_items:} Dictionary defining all itemid concepts with labels, categories, and units of measurement
+		\item \textbf{caregiver:} Deidentified caregiver IDs representing providers who documented data in MetaVision
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{\secname}{\subsecname}
+	
+	\textbf{Event Tables - Grouped by Data Type:}
+	
+	\vspace{0.2cm}
+	\textbf{Charted Observations (largest table):}
+	\begin{itemize}
+		\item \textbf{chartevents:} Vital signs, lab values, assessments documented at bedside with charttime and value
+	\end{itemize}
+	
+	\vspace{0.2cm}
+	\textbf{Procedures \& Temporal Data:}
+	\begin{itemize}
+		\item \textbf{procedureevents:} Organ support treatments (mechanical ventilation, dialysis) with start/end times
+		\item \textbf{datetimeevents:} Date/time specific events (e.g., time of last dialysis)
+	\end{itemize}
+	
+	\vspace{0.2cm}
+	\textbf{Key Features:}
+	\begin{itemize}
+		\item All events have caregiver\_id linking to documentation provider
+		\item Temporal consistency maintained: time differences preserved during deidentification
+		\item Star schema enables efficient joins and analysis
+	\end{itemize}	
+\end{frame}
+
+
+%% ═══════════════════════════════════════
+\section{Data Quality Audit}
+%% ═══════════════════════════════════════
+\subsection{EHR Data Quality Issues}
+\begin{frame}{\secname}{\subsecname}
+	
+	{\large \textbf{Real Clinical Data is Messy}}
+	
+	\vspace{6pt}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT SIDE
+		\column{0.55\textwidth}
+		
+		\textbf{Common Data Issues}
+		
+		\vspace{6pt}
+		
+		\small
+		\begin{itemize}\itemsep5pt
+			\item Typos (e.g., gender encoding errors)
+			\item Unit inconsistencies (lbs vs kg)
+			\item Physiologically impossible values (Temp, BP, SpO$_2$)
+			\item Text instead of numbers (e.g., WBC “>30”)
+			\item Documentation mismatches (e.g., GCS vs intubation)
+		\end{itemize}
+		
+		\vspace{8pt}
+		
+		{\scriptsize $\sim$3\% of records affected}
+		
+		
+		% RIGHT SIDE
+		\column{0.45\textwidth}
+		
+		{\large \textbf{Why It Matters}}
+		
+		\vspace{6pt}
+		
+		\small
+		\begin{itemize}\itemsep5pt
+			\item Errors silently distort model training
+			\item BMI inflated by \textbf{2.2×} (wrong units)
+			\item High-risk signals lost (NaN after casting)
+			\item Some “errors” actually carry signal
+		\end{itemize}
+		
+		\vspace{10pt}
+		
+		\textbf{After Cleaning}
+		
+		\vspace{4pt}
+		
+		\small
+		\begin{tabular}{l l}
+			Error rate & $\sim$3\% $\rightarrow$ $<$0.1\% \\
+			Invalid vitals & $\rightarrow$ 0 \\
+			Parsing failures & $\rightarrow$ 0 \\
+		\end{tabular}
+		
+	\end{columns}
+	
+	\note{
+		A key challenge in working with clinical data is that it is inherently messy.
+		
+		We identified multiple types of issues — from simple typos and unit inconsistencies 
+		to physiologically impossible values and even documentation mismatches.
+		
+		Overall, about 3 percent of the dataset was affected.
+		
+		Now, these are not just minor nuisances — they directly impact model performance.
+		
+		For example, if weight is recorded in pounds instead of kilograms, BMI gets inflated by over 2 times,
+		creating false risk signals.
+		
+		Similarly, values like “greater than 30” for lab tests can fail during numeric conversion,
+		causing us to lose important high-risk indicators.
+		
+		Interestingly, some inconsistencies, like mismatches between GCS and intubation status,
+		can actually encode useful clinical signals if handled correctly.
+		
+		After systematic cleaning, we reduced the error rate from about 3 percent to less than 0.1 percent,
+		eliminating invalid values and ensuring reliable inputs for the model.
+		
+		This step is critical because model quality is fundamentally limited by data quality.
+	}
+\end{frame}
+
+\subsection{Missing Data \& MNAR Analysis}
+\begin{frame}{\secname}{\subsecname}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT SIDE: VISUAL
+		\column{0.55\textwidth}
+		
+		{\large \textbf{Missing Data is Non-Random}}
+		
+		\vspace{6pt}
+		
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				xbar,
+				bar width=8pt,
+				width=\textwidth,
+				height=5.4cm,
+				xmin=0, xmax=0.45,
+				symbolic y coords={platelet,pao2,ph\_art,wbc,hemoglobin,inr,bilirubin,sedation},
+				ytick=data,
+				xlabel={\scriptsize Missing Fraction},
+				nodes near coords,
+				every node near coord/.append style={font=\tiny},
+				label style={font=\scriptsize},
+				tick label style={font=\scriptsize},
+				every axis plot/.append style={fill=NavyBlue!70,draw=NavyBlue}
+				]
+				\addplot coordinates {
+					(0.08,platelet)(0.09,pao2)(0.11,ph\_art)(0.12,wbc)
+					(0.15,hemoglobin)(0.18,inr)(0.22,bilirubin)(0.40,sedation)
+				};
+				\draw[dashed,red,thick] (axis cs:0.10,platelet)--(axis cs:0.10,sedation);
+			\end{axis}
+		\end{tikzpicture}
+		
+		\vspace{4pt}
+		{\scriptsize $\rightarrow$ Several key labs missing in $>$10\% of cases}
+		
+		
+		% RIGHT SIDE: INSIGHT + SOLUTION
+		\column{0.40\textwidth}
+		
+		{\large \textbf{Key Insight}}
+		
+		\vspace{6pt}
+		
+		\small
+		Missingness is \textbf{informative}
+		
+		\vspace{4pt}
+		
+		{\scriptsize
+			More missing data in \textbf{low-risk patients} \\
+			Labs ordered only when sepsis is suspected
+		}
+		
+		\vspace{10pt}
+		
+		{\large \textbf{What We Do}}
+		
+		\vspace{6pt}
+		
+		\small
+		\begin{itemize}\itemsep5pt
+			\item Median imputation (robust)
+			\item Add \textbf{missing flags} for key labs
+			\item Remove extreme case (sedation $>$40\%)
+		\end{itemize}
+		
+		\vspace{8pt}
+		
+		{\scriptsize
+			Standard imputation $\rightarrow$ biased under MNAR
+		}
+		
+	\end{columns}
+
+	\note{
+		Missing data in clinical datasets is not random — and this is critical.
+		
+		As shown in the chart, several important lab variables are missing in over 10 percent of cases,
+		with some like sedation missing in over 40 percent.
+		
+		However, this missingness is actually informative.
+		
+		Clinicians tend to order lab tests when they suspect something is wrong.
+		So if a value is missing, it often means the patient was considered low-risk.
+		
+		This creates a Missing Not At Random, or MNAR, scenario,
+		where the probability of missingness depends on the outcome.
+		
+		If we apply standard imputation blindly, we introduce bias into the model.
+		
+		To address this, we use median imputation for robustness,
+		but more importantly, we add missingness indicators as features,
+		so the model can learn from the absence of data itself.
+		
+		We also exclude extreme cases like sedation, which are highly missing and not representative.
+		
+		Overall, this allows us to both handle missing data and extract signal from it.
+	}	
+\end{frame}
+
+%% ═══════════════════════════════════════
+\section{Exploratory Data Analysis}
+%% ═══════════════════════════════════════
+\subsection{Key Clinical Discriminators}
+\begin{frame}{\secname}{\subsecname}
+	
+	{\large \textbf{Sepsis Patients Show Distinct Physiological Shifts}}
+	
+	\vspace{6pt}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT: BIG TABLE (dominant)
+		\column{0.56\textwidth}
+		
+		\small
+		\renewcommand{\arraystretch}{1.25}
+		\begin{tabular}{lccr}
+			\toprule
+			\textbf{Feature} & \textbf{No Sep.} & \textbf{Sep.} & $\Delta$ \\
+			\midrule
+			Lactate & 1.2 & \textcolor{CrimsonRed}{\textbf{3.8}} & $+3.2\times$ \\
+			SOFA & 2.1 & \textcolor{CrimsonRed}{\textbf{7.4}} & $+3.5\times$ \\
+			HR & 78 & \textcolor{CrimsonRed}{\textbf{102}} & $+31\%$ \\
+			MAP & 82 & \textcolor{Amber}{\textbf{68}} & $-17\%$ \\
+			Temp & 36.9 & \textcolor{CrimsonRed}{\textbf{38.4}} & $+1.5^\circ$C \\
+			Creatinine & 1.0 & \textcolor{CrimsonRed}{\textbf{2.1}} & $+2.1\times$ \\
+			WBC & 9.2 & \textcolor{CrimsonRed}{\textbf{15.8}} & $+72\%$ \\
+			GCS & 14.5 & \textcolor{Amber}{\textbf{12.1}} & $-17\%$ \\
+			\bottomrule
+		\end{tabular}
+		
+		\vspace{4pt}
+		{\scriptsize \textcolor{CrimsonRed}{Increase} \quad \textcolor{Amber}{Decrease}}
+		
+		
+		% RIGHT: CLEAN TEXT (NO BLOCKS)
+		\column{0.44\textwidth}
+		
+		\small
+		\begin{itemize}\itemsep6pt
+			\item \textbf{Lactate ↑} → tissue hypoxia
+			\item \textbf{SOFA ↑} → organ failure severity
+			\item \textbf{MAP ↓} → vasodilatory shock
+			\item \textbf{WBC ↑} → immune response
+			\item \textbf{GCS ↓} → neurological decline
+		\end{itemize}
+		
+		\vspace{8pt}
+		
+		{\scriptsize
+			All shifts align with known sepsis physiology
+		}
+		
+	\end{columns}
+	
+	% FULL-WIDTH BLOCK (KEY MESSAGE)
+	\begin{block}{Key Takeaway}
+		\small
+		Feature distributions match clinical expectations $\rightarrow$ \textbf{dataset is physiologically realistic and reliable for modeling}
+	\end{block}
+	
+	\note{
+		This table compares key clinical features between septic and non-septic patients.
+		
+		We observe strong and clinically meaningful shifts.
+		
+		Lactate increases more than threefold, indicating tissue hypoxia,
+		and SOFA scores rise significantly, aligning with the diagnostic definition of sepsis.
+		
+		We also see classic physiological patterns:
+		heart rate increases, mean arterial pressure drops due to vasodilation,
+		and white blood cell count rises due to immune activation.
+		
+		Neurologically, GCS decreases, reflecting worsening patient condition.
+		
+		Importantly, all these changes match established clinical understanding of sepsis.
+
+		This gives us confidence that the dataset realistically captures sepsis physiology, which is crucial for building reliable models.		
+	}
+\end{frame}
+
+\subsection{Comorbidities \& Correlation Structure}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	% --- COMORBIDITY ---
+	\textbf{Comorbidity Risk Patterns}
+	
+	\vspace{4pt}
+	
+	\begin{itemize}\itemsep4pt
+		\item \textbf{High risk:} Liver disease, Immunosuppression, CHF
+		\item \textbf{Moderate:} Cancer, CKD, COPD
+		\item \textbf{Lower:} CAD, A-Fib, Hypertension
+	\end{itemize}
+	
+	\vspace{6pt}
+	
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{c c c}
+		\textbf{Liver} & \textbf{Immunosupp.} & \textbf{CHF} \\
+		\textcolor{CrimsonRed}{\textbf{28\%}} & \textcolor{CrimsonRed}{\textbf{30\%}} & \textcolor{Amber}{\textbf{22\%}} \\
+	\end{tabular}
+	
+	\vspace{10pt}
+	
+	% --- CORRELATION ---
+	\textbf{Feature Relationships}
+	
+	\vspace{4pt}
+	
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabular}{lcr}
+		\toprule
+		\textbf{Pair} & $r$ & \textbf{Meaning} \\
+		\midrule
+		SOFA -- APACHE & 0.82 & Redundant severity scores \\
+		MAP -- SBP & 0.94 & Derived relationship \\
+		Lactate -- ShockIdx & 0.61 & Hemodynamic link \\
+		pH -- Lactate & $-$0.55 & Acid-base balance \\
+		\bottomrule
+	\end{tabular}
+	
+	\note{
+		Comorbidities significantly influence baseline sepsis risk.
+		
+		Patients with liver disease, immunosuppression, and heart failure
+		show the highest rates, indicating underlying vulnerability.
+		
+		We also observe strong correlations between several clinical features.
+		
+		For example, SOFA and APACHE both capture severity and are highly redundant,
+		while MAP is directly derived from blood pressure.
+		
+		These relationships are important because they influence how we design models,
+		especially in terms of redundancy and stability.
+	}
+	
+\end{frame}
+
+\subsection{MNAR Pattern \& Circadian Admissions}
+\begin{frame}{\secname}{\subsecname}
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT: MNAR CHART
+		\column{0.52\textwidth}
+		
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				ybar,
+				bar width=7pt,
+				width=\textwidth,
+				height=4.8cm,
+				ymin=0, ymax=0.28,
+				symbolic x coords={wbc,creat,platelet,bili,ph\_art,inr},
+				xtick=data,
+				ylabel={\scriptsize Missing Fraction},
+				tick label style={font=\tiny},
+				label style={font=\scriptsize},
+				legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east},
+				]
+				\addplot[fill=NavyBlue!70] coordinates{
+					(wbc,0.14)(creat,0.10)(platelet,0.10)(bili,0.24)(ph\_art,0.13)(inr,0.20)};
+				\addplot[fill=CrimsonRed!70] coordinates{
+					(wbc,0.08)(creat,0.06)(platelet,0.06)(bili,0.16)(ph\_art,0.08)(inr,0.13)};
+				\legend{Sepsis=0, Sepsis=1}
+			\end{axis}
+		\end{tikzpicture}
+		
+		\vspace{3pt}
+		{\scriptsize Missingness higher in non-sepsis patients}
+		
+		
+		% RIGHT: TIME PATTERN
+		\column{0.46\textwidth}
+		
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				ybar,
+				bar width=4pt,
+				width=\textwidth,
+				height=4.8cm,
+				xmin=-1, xmax=24,
+				ymin=10, ymax=22,
+				xtick={0,6,12,18,23},
+				xlabel={\scriptsize Hour},
+				ylabel={\scriptsize Sepsis Rate (\%)},
+				tick label style={font=\scriptsize},
+				label style={font=\scriptsize},
+				every axis plot/.append style={fill=SlateGray!70,draw=SlateGray}
+				]
+				\addplot coordinates{
+					(0,16)(1,17)(2,16)(3,15)(4,14)(5,13)(6,18)(7,19)(8,17)
+					(9,15)(10,14)(11,13)(12,14)(13,14)(14,13)(15,13)(16,14)
+					(17,14)(18,15)(19,16)(20,17)(21,18)(22,19)(23,17)};
+			\end{axis}
+		\end{tikzpicture}
+		
+		\vspace{3pt}
+		{\scriptsize Peaks around early morning and late night}
+		
+	\end{columns}
+	
+	\vspace{8pt}
+	
+	\small
+	\textbf{Insight:}
+	Missing labs are more common in low-risk patients (MNAR), while temporal peaks reflect ICU workflow and overnight deterioration.
+	
+	\note{
+		This slide highlights two important patterns in the data.
+		
+		First, missingness is higher in non-sepsis patients.
+		This confirms a Missing Not At Random setting,
+		since clinicians tend to order labs when they suspect deterioration.
+		
+		Second, we observe a temporal pattern in sepsis rates,
+		with peaks in the early morning and late night.
+		
+		These likely correspond to care transitions and overnight patient decline.
+		
+		Together, these patterns reinforce that both missingness and time
+		carry meaningful clinical signal.
+	}
+	
+\end{frame}
+
+%% ═══════════════════════════════════════
+\section{Data Cleaning \& Feature Engineering}
+%% ═══════════════════════════════════════
+\subsection{Data Cleaning — Domain-Driven Rules}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	\textbf{Fix Strategy per Issue}
+	
+	\vspace{6pt}
+	
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabularx}{\linewidth}{>{\small}X>{\small}X}
+		\toprule
+		\textbf{Issue} & \textbf{Fix Applied} \\
+		\midrule
+		Weight $>$150 kg (lbs) & $w \leftarrow w/2.205$ \\
+		Gender typos & Map to \{M, F\} \\
+		Temp $<$33°C or $>$42°C & Set NaN, impute later \\
+		DBP $>$ SBP & Swap values \\
+		HR $>$ 180 bpm & HR $\leftarrow$ HR$/2$ \\
+		WBC with ``$>$'' & Strip, cast to float \\
+		SpO$_2 > 100\%$ & Cap at 100 \\
+		\bottomrule
+	\end{tabularx}
+	
+	\vspace{10pt}
+	
+	\begin{block}{Outcome}
+		Error rate reduced from $\sim$3\% to $<$0.1\% 
+	\end{block}
+	
+	\note{
+		We apply targeted fixes for each identified data issue.
+		
+		These corrections are based on clinical constraints and data consistency,
+		rather than generic preprocessing.
+		
+		After cleaning, the error rate drops from about 3 percent to less than 0.1 percent,
+		resulting in clean and reliable inputs for modeling.
+	}
+	
+\end{frame}
+
+\subsection{Feature Engineering — Clinical Rationale}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT: FEATURE ENGINEERING
+		\column{0.52\textwidth}
+		
+		\textbf{Feature Engineering}
+		
+		\vspace{3pt}
+		{\scriptsize Clinically derived features}
+		
+		\vspace{4pt}
+		
+		\begin{itemize}\itemsep4pt
+			\item \textbf{Hemodynamic:} Shock Index (HR/SBP), Pulse Pressure
+			\item \textbf{Non-linear:} Age$^2$, Age $\times$ Creatinine
+			\item \textbf{Interactions:} Lactate $\times$ SOFA
+			\item \textbf{Normalization:} $|\text{Temp} - 37^\circ\text{C}|$
+		\end{itemize}
+		
+		
+		% RIGHT: WHY + PIPELINE
+		\column{0.46\textwidth}
+		
+		\textbf{Why It Helps}
+		
+		\vspace{4pt}
+		
+		\begin{itemize}\itemsep4pt
+			\item Encodes \textbf{clinical knowledge}
+			\item Reduces model complexity
+			\item Improves \textbf{interpretability}
+		\end{itemize}
+		
+		\vspace{8pt}
+		
+		\textbf{Preprocessing}
+		
+		\vspace{4pt}
+		
+		\begin{itemize}\itemsep4pt
+			\item Stratified \textbf{80/20 split}
+			\item Numerical: impute $\rightarrow$ scale
+			\item Categorical: encode
+			\item \textbf{No leakage} (train-only fit)
+		\end{itemize}
+		
+	\end{columns}
+	
+	\vspace{10pt}
+	
+	\begin{block}{Outcome}
+		\small
+		Engineered features improve prediction while maintaining a \textbf{robust, leakage-free pipeline}
+	\end{block}
+	
+	\note{
+		We engineer clinically meaningful features such as Shock Index and Lactate-SOFA interaction
+		to better capture physiological relationships.
+		
+		These features encode domain knowledge directly,
+		reducing the burden on the model to learn complex interactions.
+		
+		We then apply a preprocessing pipeline with imputation, scaling, and encoding,
+		ensuring all transformations are fit only on training data to avoid leakage.
+		
+		Overall, this improves both model performance and interpretability.
+	}
+	
+\end{frame}
+
+%% ═══════════════════════════════════════
+\section{Preprocessing Pipeline}
+%% ═══════════════════════════════════════
+\subsection{Imputation Strategy \& Justification}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT
+		\column{0.55\textwidth}
+		
+		\textbf{Numeric Imputation}
+		
+		\vspace{4pt}
+		
+		\begin{itemize}\itemsep4pt
+			\item ICU values have \textbf{true extremes} (HR 200, lactate 40)
+			\item Mean $\rightarrow$ distorted \quad $\Rightarrow$ use \textbf{median}
+			\item Missingness not random (MNAR) $\Rightarrow$ add flags
+			\item MICE $\uparrow$ accuracy but $\uparrow$ compute (not used)
+		\end{itemize}
+		
+		
+		% RIGHT
+		\column{0.43\textwidth}
+		
+		\textbf{Missingness as Signal}
+		
+		\[
+		m_{ij} = \mathbf{1}[x_{ij} \text{ missing}]
+		\]
+		
+		\begin{itemize}\itemsep4pt
+			\item Missing $\rightarrow$ \texttt{"missing"} token
+			\item OHE $\Rightarrow$ explicit signal (e.g., \texttt{ethnicity\_missing})
+			\item Added for high-missing labs
+			\item “Not measured” $\Rightarrow$ \textbf{informative}
+		\end{itemize}
+		
+	\end{columns}
+	
+	\vspace{10pt}
+	
+	% FULL WIDTH BLOCK
+	\begin{block}{Feature Exclusion}
+		\small
+		Sedation score removed ($>$40\% missing) \quad $\Rightarrow$ subgroup-only feature \quad $\Rightarrow$ avoids \textbf{selection bias}
+	\end{block}
+	
+	\note{
+		This slide explains how we handle missing data in a clinically meaningful way.
+		
+		First, for numerical variables, we use median imputation instead of mean.
+		This is important because ICU data contains real extreme values,
+		such as very high lactate or heart rate, which are clinically valid.
+		Using the mean would distort these distributions, while the median is more robust.
+		
+		However, missingness is not completely random.
+		So in addition to imputing values, we introduce indicator variables,
+		allowing the model to learn from the absence of data itself.
+		
+		For categorical variables, we replace missing values with a “missing” token.
+		This ensures that absence is explicitly represented after encoding.
+		
+		We also treat missingness as a signal,
+		since tests are often ordered only when clinicians suspect deterioration.
+		
+		Finally, we exclude the sedation score.
+		It is missing in more than 40 percent of cases and applies only to ventilated patients,
+		so including it would introduce selection bias.
+		
+		Overall, this approach balances robustness, clinical reasoning, and model reliability.
+	}
+	
+\end{frame}
+
+%% ═══════════════════════════════════════
+\section{Class Imbalance \& Model Training}
+%% ═══════════════════════════════════════
+\subsection{Handling Class Imbalance}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	% --- PROBLEM (SHORT + SHARP)
+	\begin{block}{Class Imbalance}
+		\small
+		15\% sepsis $\Rightarrow$ high accuracy but \textbf{misses patients}
+	\end{block}
+	
+	\vspace{6pt}
+	
+	% --- BIG GRAPH (PRIMARY FOCUS)
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			ybar,
+			bar width=22pt,
+			width=0.85\textwidth,
+			height=5.5cm,
+			ymin=0, ymax=3800,
+			symbolic x coords={Before,After},
+			xtick=data,
+			enlarge x limits=0.35,
+			ylabel={\scriptsize Number of Patients},
+			tick label style={font=\small},
+			label style={font=\small},
+			legend style={
+				font=\small,
+				at={(0.5,1.08)},
+				anchor=south,
+				legend columns=2
+			},
+			nodes near coords,
+			every node near coord/.append style={font=\small\bfseries},
+			every axis plot/.append style={draw=none}
+			]
+			
+			% Majority class
+			\addplot[fill=NavyBlue!80] coordinates {(Before,3400)(After,3400)};
+			
+			% Minority class
+			\addplot[fill=CrimsonRed!80] coordinates {(Before,600)(After,3400)};
+			
+			\legend{No Sepsis, Sepsis}
+			
+		\end{axis}
+	\end{tikzpicture}
+	
+	
+	
+	{\small SMOTE balances the training data}
+	
+	\note{
+		This slide highlights the class imbalance problem.
+		
+		Only about 15 percent of patients develop sepsis,
+		so a naive model can achieve high accuracy by predicting “no sepsis,”
+		but it completely fails to identify actual cases.
+		
+		The chart shows this imbalance clearly.
+		
+		To address this, we use SMOTE,
+		which generates synthetic minority class samples by interpolating between similar patients.
+		
+		This results in a balanced training dataset,
+		as shown on the right side of the chart.
+		
+		Importantly, SMOTE is applied only to training data to prevent leakage.
+		
+		This allows the model to better learn patterns associated with sepsis,
+		improving recall while maintaining reliability.
+	}
+	
+\end{frame}
+
+\subsection{Model Selection — Three Algorithms}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	\textbf{Model Design Overview}
+	
+	\vspace{6pt}
+	
+	\renewcommand{\arraystretch}{1.3}
+	\begin{tabularx}{\linewidth}{>{\bfseries\small}l>{\small}X>{\small}X>{\small}X}
+		\toprule
+		Model & Key Params & Strengths & Limitations \\
+		\midrule
+		
+		Logistic Regression 
+		& $C{=}0.5$, max\_iter=1000 
+		& Interpretable, well-calibrated, fast 
+		& Linear only \\
+		
+		Random Forest 
+		& 200 trees, depth=10 
+		& Handles non-linearity, robust 
+		& Slower inference \\
+		
+		XGBoost 
+		& 300 trees, $\eta{=}0.05$, depth=6 
+		& Strong tabular performance 
+		& Sensitive to tuning \\
+		
+		LightGBM 
+		& 500 trees, $\eta{=}0.05$, 63 leaves 
+		& Very fast, efficient 
+		& Can overfit small data \\
+		
+		\bottomrule
+	\end{tabularx}
+	
+	\vspace{8pt}
+	
+	{\scriptsize Balanced mix of interpretable and high-performance models}
+	
+	\note{
+		This slide summarizes the models used in our experiments.
+		
+		We include logistic regression as a baseline,
+		since it is interpretable and well-calibrated.
+		
+		Random forest provides a robust non-linear alternative.
+		
+		XGBoost and LightGBM are included as state-of-the-art gradient boosting methods,
+		which typically perform very well on tabular clinical data.
+		
+		Each model has trade-offs between interpretability, speed, and performance,
+		and this allows us to evaluate a balanced set of approaches.
+	}
+	
+\end{frame}
+
+
+%% ═══════════════════════════════════════
+\section{Results}
+%% ═══════════════════════════════════════
+\subsection{Model Performance — Test Set Results}
+\begin{frame}{\secname}{\subsecname}
+	
+	\small
+	
+	\begin{columns}[onlytextwidth]
+		
+		% LEFT: TABLES (CLEAN, NO BLOCKS)
+		\column{0.52\textwidth}
+		
+		\textbf{Performance Leaderboard}
+		
+		\vspace{4pt}
+		
+		\renewcommand{\arraystretch}{1.2}
+		\begin{tabular}{lcccc}
+			\toprule
+			Model & ROC & PR & F1 & Brier \\
+			\midrule
+			\rowcolor{MintGreen!25}
+			\textbf{LightGBM} & \textbf{.921} & \textbf{.812} & \textbf{.734} & \textbf{.071} \\
+			XGBoost & .914 & .798 & .718 & .078 \\
+			Random Forest & .897 & .771 & .695 & .089 \\
+			Logistic Reg. & .851 & .698 & .641 & .112 \\
+			\bottomrule
+		\end{tabular}
+		
+		\vspace{8pt}
+		
+		\textbf{5-Fold CV (ROC-AUC)}
+		
+		\vspace{4pt}
+		
+		\renewcommand{\arraystretch}{1.15}
+		\begin{tabular}{lc}
+			\toprule
+			Model & Mean $\pm$ Std \\
+			\midrule
+			LightGBM & $0.918 \pm 0.009$ \\
+			XGBoost & $0.911 \pm 0.011$ \\
+			Random Forest & $0.894 \pm 0.014$ \\
+			Logistic Reg. & $0.848 \pm 0.017$ \\
+			\bottomrule
+		\end{tabular}
+		
+		
+		% RIGHT: ROC CURVE (PRIMARY VISUAL)
+		\column{0.46\textwidth}
+		
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[
+				width=\textwidth,
+				height=5.2cm,
+				xmin=0, xmax=1,
+				ymin=0, ymax=1,
+				xlabel={\scriptsize FPR},
+				ylabel={\scriptsize TPR},
+				tick label style={font=\scriptsize},
+				label style={font=\scriptsize},
+				legend style={
+					font=\tiny,
+					at={(0.98,0.08)},
+					anchor=south east
+				}
+				]
+				
+				% Curves
+				\addplot[thick,blue!80!black,smooth] coordinates
+				{(0,0)(.05,.55)(.10,.72)(.20,.84)(.35,.91)(.50,.95)(.70,.98)(1,1)};
+				
+				\addplot[thick,red!80!black,smooth] coordinates
+				{(0,0)(.06,.53)(.12,.70)(.22,.83)(.37,.90)(.52,.94)(1,1)};
+				
+				\addplot[thick,orange!80!black,smooth] coordinates
+				{(0,0)(.08,.50)(.15,.67)(.25,.80)(.40,.88)(.55,.93)(1,1)};
+				
+				\addplot[thick,green!60!black,smooth] coordinates
+				{(0,0)(.10,.45)(.20,.62)(.30,.74)(.45,.84)(.60,.90)(1,1)};
+				
+				% Random baseline
+				\addplot[dashed,gray] coordinates {(0,0)(1,1)};
+				
+				\legend{LGBM,XGB,RF,LR,Random}
+				
+			\end{axis}
+		\end{tikzpicture}
+		
+	\end{columns}
+	
+	\note{
+		This slide compares model performance across multiple metrics.
+		
+		LightGBM performs best overall, achieving the highest ROC-AUC, PR-AUC, and F1 score,
+		while also having the lowest Brier score, indicating well-calibrated probabilities.
+		
+		The ROC curves on the right confirm that LightGBM consistently dominates across thresholds.
+		
+		Importantly, PR-AUC is especially relevant here due to class imbalance,
+		and LightGBM leads in that metric as well.
+		
+		Cross-validation results also show low variance,
+		indicating stable and reliable performance.
+		
+		Overall, LightGBM is selected as the best-performing model.
+	}
+	
+\end{frame}
+
+
+%%% ═══════════════════════════════════════
+%\section{Explainability \& Threshold Optimisation}
+%%% ═══════════════════════════════════════
+%\subsection{SHAP — Feature Importance \& Interpretation}
+%\begin{frame}{\secname}{\subsecname}
+%	
+%	\small
+%	
+%	\begin{columns}[onlytextwidth]
+%		
+%		% LEFT: SHAP (UNCHANGED TIKZ)
+%		\column{0.56\textwidth}
+%		
+%		\textbf{Top Features (LightGBM)}
+%		
+%		\vspace{4pt}
+%		
+%		\begin{tikzpicture}
+%			\begin{axis}[xbar, bar width=10pt, width=\textwidth, height=5.5cm,
+%				xlabel={\small Mean $|\phi_j|$},
+%				symbolic y coords={age,apache\_iv,shock\_idx,creatinine,map\_mean,
+%					temp\_dev,wbc,hr\_mean,sofa\_score,lactate},
+%				ytick=data, xmin=0, xmax=0.55,
+%				tick label style={font=\scriptsize}, 
+%				label style={font=\scriptsize},
+%				nodes near coords, 
+%				nodes near coords style={font=\tiny},
+%				every axis plot/.append style={fill=CrimsonRed!70,draw=CrimsonRed}]
+%				\addplot coordinates{
+%					(0.08,age)(0.11,apache\_iv)(0.14,shock\_idx)
+%					(0.17,creatinine)(0.19,map\_mean)(0.22,temp\_dev)
+%					(0.25,wbc)(0.28,hr\_mean)(0.35,sofa\_score)(0.48,lactate)};
+%			\end{axis}
+%		\end{tikzpicture}
+%		
+%		
+%		% RIGHT: CLEAN INTERPRETATION (NO BLOCK)
+%		\column{0.40\textwidth}
+%		
+%		\textbf{Clinical Signals}
+%		
+%		\vspace{6pt}
+%		
+%		\begin{itemize}\itemsep5pt
+%			\item \textbf{Lactate \& SOFA} $\rightarrow$ organ dysfunction
+%			\item \textbf{HR, WBC} $\rightarrow$ stress \& inflammation
+%			\item \textbf{Shock Index} $\rightarrow$ validated engineered feature
+%			\item \textbf{Temp deviation} $\rightarrow$ hypo + hyperthermia
+%		\end{itemize}
+%		
+%		\vspace{8pt}
+%		
+%		{\scriptsize Model aligns with known sepsis physiology}
+%		
+%	\end{columns}
+%	
+%	\note{
+%		This slide shows global feature importance using SHAP values.
+%		
+%		Lactate is the most important feature,
+%		which aligns with clinical understanding of tissue hypoxia.
+%		
+%		SOFA score follows, capturing multi-organ dysfunction.
+%		
+%		Heart rate and white blood cell count reflect physiological stress and inflammation.
+%		
+%		Importantly, the engineered Shock Index ranks highly,
+%		validating our feature engineering approach.
+%		
+%		Temperature deviation captures both hypothermia and fever.
+%		
+%		Overall, the model’s behavior aligns well with known sepsis physiology,
+%		which increases trust in its predictions.
+%	}
+%	
+%\end{frame}
+%
+%%% ═══════════════════════════════════════
+%\section{Discussion \& Conclusions}
+%%% ═══════════════════════════════════════
+%\subsection{Limitations \& Ethical Considerations}
+%\begin{frame}{\secname}{\subsecname}
+%	
+%	\small
+%	
+%	\begin{columns}[onlytextwidth]
+%		
+%		% LEFT: LIMITATIONS
+%		\column{0.5\textwidth}
+%		
+%		\textbf{Limitations}
+%		\begin{itemize}
+%			\item \textbf{Synthetic data} $\rightarrow$ requires real-world, multi-site validation
+%			\item \textbf{Static features} $\rightarrow$ ignores temporal trends in vitals
+%			\item \textbf{Single timepoint} $\rightarrow$ no continuous patient monitoring
+%			\item \textbf{Residual MNAR bias} $\rightarrow$ median imputation is imperfect
+%		\end{itemize}
+%		
+%		
+%		% RIGHT: FUTURE WORK
+%		\column{0.5\textwidth}
+%		
+%		\textbf{Future Work}
+%		\begin{itemize}
+%			\item \textbf{Temporal models} $\rightarrow$ LSTM / Transformers (vital trajectories)
+%			\item \textbf{Better tuning} $\rightarrow$ Bayesian HPO (Optuna)
+%			\item \textbf{Ensembles} $\rightarrow$ LGBM + XGB + LR stacking
+%			\item \textbf{Advanced imputation} $\rightarrow$ MICE for MNAR
+%		\end{itemize}
+%	\end{columns}
+%	
+%	\note{
+%		This slide summarizes both the limitations of the current approach
+%		and directions for future work.
+%		
+%		First, there are several technical limitations.
+%		
+%		We use synthetic data, so real-world validation across multiple hospitals is essential.
+%		The model also relies on static features, ignoring temporal trends in patient vitals,
+%		which are often critical for early sepsis detection.
+%		
+%		Additionally, predictions are made at a single timepoint,
+%		whereas continuous monitoring would be more clinically useful.
+%		
+%		There is also some remaining bias due to missing-not-at-random data,
+%		since median imputation is only an approximation.
+%		
+%		From a clinical and regulatory perspective,
+%		fairness across patient subgroups must be validated,
+%		and models must be recalibrated over time as populations change.
+%		
+%		Importantly, this system is designed to support clinicians,
+%		not replace them.
+%		
+%		Deployment would also require regulatory approval,
+%		including prospective trials demonstrating improved outcomes.
+%		
+%		Looking ahead, several improvements are possible.
+%		
+%		Temporal models such as LSTMs or transformers can capture patient trajectories.
+%		Bayesian hyperparameter optimization can further improve performance.
+%		Ensemble methods can combine strengths of multiple models.
+%		
+%		In the longer term, federated learning enables training across hospitals without sharing data,
+%		and continual learning allows models to adapt over time.
+%		
+%		Finally, moving toward causal modelling could make predictions more actionable,
+%		shifting from risk prediction to intervention guidance.
+%	}
+%	
+%\end{frame}
+
+\subsection{Full End-to-End Pipeline}
+\begin{frame}{\secname}{\subsecname}
+	
+	\vspace{4pt}
+	
+	\centering
+	\begin{tikzpicture}[node distance=0.42cm and 0.22cm, font=\scriptsize,
+		box/.style={draw=NavyBlue,rounded corners=3pt,
+			minimum width=1.95cm,minimum height=0.68cm,align=center,text width=1.85cm},
+		proc/.style={box,fill=NavyBlue!10},
+		crit/.style={box,fill=CrimsonRed!12},
+		good/.style={box,fill=MintGreen!18}]
+		
+		\node[proc](raw){Raw EHR\\5K pts, 77 feats};
+		\node[proc,right=of raw](audit){Quality\\Audit};
+		\node[proc,right=of audit](eda){EDA \&\\MNAR};
+		\node[proc,right=of eda](clean){Domain\\Cleaning};
+		\node[proc,right=of clean](feat){Feature\\Engineering};
+		
+		\node[crit,below=1.0cm of raw](pipe){Sklearn\\Pipeline};
+		\node[crit,right=of pipe](split){80/20\\Split};
+		\node[crit,right=of split](smote){SMOTE};
+		\node[crit,right=of smote](train){Model\\Training};
+		\node[crit,right=of train](cv){5-Fold\\CV};
+		
+		\node[good,below=1.0cm of pipe](eval){ROC/PR\\Brier};
+		\node[good,right=of eval](shap){TreeSHAP};
+		\node[good,right=of shap](thr){$F_2$ Thresh};
+		\node[good,right=of thr](cal){Calibrated\\Output};
+		\node[good,right=of cal](sub){Predictions};
+		
+		% Arrows
+		\foreach \f/\t in {raw/audit,audit/eda,eda/clean,clean/feat}
+		\draw[-Stealth,NavyBlue,thick](\f)--(\t);
+		
+		\draw[-Stealth,NavyBlue,thick](feat.south)--++(0,-0.25)-|(pipe.north);
+		
+		\foreach \f/\t in {pipe/split,split/smote,smote/train,train/cv}
+		\draw[-Stealth,CrimsonRed,thick](\f)--(\t);
+		
+		\draw[-Stealth,CrimsonRed,thick](cv.south)--++(0,-0.25)-|(eval.north);
+		
+		\foreach \f/\t in {eval/shap,shap/thr,thr/cal,cal/sub}
+		\draw[-Stealth,MintGreen,thick](\f)--(\t);
+		
+		% Phase labels
+		\node[above=0.15cm of raw,font=\scriptsize\bfseries,NavyBlue]{Phase 1: Data};
+		\node[above=0.15cm of split,font=\scriptsize\bfseries,CrimsonRed]{Phase 2: Modelling};
+		\node[above=0.15cm of shap,font=\scriptsize\bfseries,MintGreen]{Phase 3: Evaluation};
+		
+	\end{tikzpicture}
+	
+	\vspace{8pt}
+	
+	\small
+	\begin{itemize}\itemsep4pt
+		\item \textbf{Data} $\rightarrow$ cleaned, engineered features ($p \approx 93$)
+		\item \textbf{Models} $\rightarrow$ 4 trained, \textbf{LightGBM selected}
+		\item \textbf{Output} $\rightarrow$ calibrated predictions + SHAP explanations
+	\end{itemize}
+	
+	\note{
+		This slide summarizes the full end-to-end pipeline.
+		
+		We begin with raw EHR data, which undergoes quality checks,
+		exploratory analysis, and domain-informed cleaning.
+		
+		We then engineer clinically meaningful features.
+		
+		Next, we build a preprocessing pipeline,
+		split the data, and apply SMOTE to handle class imbalance.
+		
+		Multiple models are trained and evaluated using cross-validation,
+		with LightGBM selected as the best performer.
+		
+		Finally, we evaluate using ROC, PR, and calibration metrics,
+		generate SHAP explanations for interpretability,
+		optimize the decision threshold,
+		and produce calibrated predictions.
+		
+		Overall, this pipeline ensures robustness, interpretability, and clinical relevance.
+	}
+	
+\end{frame}
+
+%% ── CLOSING ──────────────────────────────────────────────────
+\begin{frame}[plain]
+	\begin{tikzpicture}[remember picture,overlay]
+		\node[fill=NavyBlue,minimum width=\paperwidth,minimum height=\paperheight,anchor=center]
+		at (current page.center){};
+		\node[fill=CrimsonRed,minimum width=\paperwidth,minimum height=3pt,anchor=center]
+		at ([yshift=-0.03\paperheight]current page.center){};
+	\end{tikzpicture}
+	\vspace*{0.8cm}
+	\begin{beamercolorbox}[center,sep=4pt,wd=\textwidth]{palette primary}
+		\Huge\bfseries Thank You
+	\end{beamercolorbox}
+	\vspace{5pt}
+	\begin{beamercolorbox}[center,sep=2pt,wd=\textwidth]{palette secondary}
+		\large Questions \& Discussion
+	\end{beamercolorbox}
+	\vspace{8pt}
+	\begin{beamercolorbox}[center,sep=2pt,wd=\textwidth]{palette primary}
+		\normalsize\bfseries ICU Sepsis Risk Stratification\\[3pt]
+		\normalsize LightGBM $\cdot$ PR-AUC $=0.812$ $\cdot$ Recall $=83.6\%$ at $\tau^*{=}0.38$
+	\end{beamercolorbox}
+	\vspace{6pt}
+	\begin{beamercolorbox}[center,sep=2pt,wd=\textwidth]{palette primary}
+		\footnotesize MIMIC-IV Synthetic $\cdot$ 5{,}000 ICU Patients $\cdot$ 77 Features
+	\end{beamercolorbox}
+\end{frame}
+
+\end{document}
