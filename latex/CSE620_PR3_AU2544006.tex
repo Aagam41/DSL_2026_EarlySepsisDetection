@@ -35,6 +35,22 @@
 \setbeamercolor{subitem}{fg=AUred}
 
 \setbeamercolor{footline}{fg=white, bg=AUred}
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.3333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+      \usebeamerfont{author in head/foot}\insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.3333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+      \usebeamerfont{title in head/foot}\insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.3333\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+      \usebeamerfont{date in head/foot}\insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+    \end{beamercolorbox}}%
+  \vskip0pt%
+}
+\setbeamerfont{footline}{size=\tiny}
+\setbeamertemplate{navigation symbols}{}
 
 % -------------------- Frame Title Fonts --------------------
 \setbeamerfont{frametitle}{size=\small,series=\bfseries}
@@ -82,6 +98,7 @@
 
 
 \begin{document}
+\sloppy
 	
 	% ---------------- TITLE ----------------
 	\begin{frame}
