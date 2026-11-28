@@ -29,6 +29,9 @@ Models are evaluated with cross-validation stability checks and SHAP-based featu
 
 ```
 .
+├── CSE620_PR3_AU2544006.pdf         # Slide deck (slides only, no notes)
+├── latex/
+│   └── CSE620_PR3_AU2544006.tex     # Beamer source (notes version commented out)
 ├── CSE620_Project_AU2544006.ipynb   # Full pipeline notebook
 ├── data/
 │   └── README.md                    # How to access MIMIC-IV (data not included)
@@ -53,6 +56,13 @@ Update the data paths in the notebook's data-loading cell to point to your local
 
 The notebook trains and compares several models, reporting ROC-AUC, PR-AUC, F1, and Brier score, then selects the best model and tunes its decision threshold to maximize F2 (β=2) for clinical sensitivity. See the notebook's final leaderboard cell for exact numbers.
 
-## License
+## Presentation
 
-Code is released for academic/research use. MIMIC-IV data is governed by the PhysioNet Credentialed Health Data License and must not be redistributed.
+The `latex/` folder contains the Beamer presentation source (`CSE620_PR3_AU2544006.tex`) and the compiled slide deck is available at the repository root as `CSE620_PR3_AU2544006.pdf` (slides only, speaker notes removed).
+
+To rebuild:
+
+```bash
+cd latex
+pdflatex CSE620_PR3_AU2544006.tex
+```
